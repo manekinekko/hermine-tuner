@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Hermine Tuner: tune your Camac Hermine harp</title>
+    <meta name="description" content="Free, open-source microphone tuner for the Camac Hermine 34-string lever harp. Guides you string by string, works offline." />
+    <meta name="theme-color" content="#1B2142" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></symbol>
+      <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" /></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2" /></symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9" /><path d="M4.5 4.5V9H9" /></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" /></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></symbol>
+      <symbol id="i-lever" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3" /><path d="M10.5 10.5L19 6" /></symbol>
+    </svg>
+
+    <div class="app">
+      <header class="bar">
+        <div class="brand">
+          <h1 data-t="title">Hermine Tuner</h1>
+          <p data-t="subtitle">for the Camac Hermine, 34 strings</p>
+        </div>
+        <p class="progress" id="progress" aria-live="polite"></p>
+        <button class="icon-btn" id="open-settings" type="button" data-t-aria="settings">
+          <svg class="icon"><use href="#i-settings" /></svg>
+        </button>
+      </header>
+
+      <main class="main">
+        <section class="stage" id="stage" aria-describedby="stage-hint">
+          <p id="stage-hint" class="visually-hidden">Tap or drag across the strings to choose one. Tap a lever to engage it.</p>
+        </section>
+
+        <section class="panel" aria-label="Tuning">
+          <div class="identity">
+            <p class="string-line">
+              <span data-t="string">String</span>
+              <strong id="string-no" class="string-no">34</strong>
+              <span class="swatch" id="swatch" aria-hidden="true"></span>
+            </p>
+            <h2 class="note" id="note"></h2>
+            <p class="meta" id="meta"></p>
+          </div>
+
+          <div class="meter" id="meter" role="meter" aria-valuemin="-50" aria-valuemax="50" aria-valuenow="0" aria-label="Deviation in cents">
+            <div class="meter-zone" id="meter-zone"></div>
+            <svg class="meter-scale" id="meter-scale" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div class="needle" id="needle"><span></span></div>
+            <div class="meter-labels" aria-hidden="true">
+              <span data-t="flat">Flat</span><span>0</span><span data-t="sharp">Sharp</span>
+            </div>
+          </div>
+
+          <div class="readout">
+            <div class="hint muted" id="hint">
+              <svg class="icon"><use id="hint-icon" href="#i-mic" /></svg>
+              <div>
+                <strong id="hint-word"></strong>
+                <span id="hint-detail"></span>
+              </div>
+            </div>
+            <dl class="numbers">
+              <div><dt data-t="target">Target</dt><dd id="target-hz">—</dd></div>
+              <div><dt data-t="heard">Heard</dt><dd id="heard-hz">—</dd></div>
+            </dl>
+          </div>
+
+          <p class="visually-hidden" id="live" aria-live="polite"></p>
+
+          <div class="controls">
+            <button class="round-btn" id="lower" type="button" data-t-aria="lower">
+              <svg class="icon"><use href="#i-left" /></svg>
+            </button>
+            <button class="primary-btn" id="listen" type="button">
+              <svg class="icon"><use href="#i-mic" /></svg>
+              <span data-t="listen">Start tuning</span>
+            </button>
+            <button class="round-btn" id="higher" type="button" data-t-aria="higher">
+              <svg class="icon"><use href="#i-right" /></svg>
+            </button>
+          </div>
+
+          <div class="secondary">
+            <button class="ghost-btn" id="reference" type="button" data-t-aria="reference">
+              <svg class="icon"><use href="#i-sound" /></svg><span class="label" data-t="reference">Play note</span><span class="label-short" data-t="referenceShort">Note</span>
+            </button>
+            <button class="ghost-btn" id="lever" type="button" aria-pressed="false">
+              <svg class="icon"><use href="#i-lever" /></svg><span id="lever-label">Lever</span>
+            </button>
+            <div class="segmented" role="radiogroup" data-t-aria="mode">
+              <button type="button" role="radio" data-mode="guided" data-t="guided">Guided</button>
+              <button type="button" role="radio" data-mode="auto" data-t="auto">Any string</button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <dialog class="sheet" id="settings">
+        <form method="dialog" class="sheet-body" id="settings-form">
+          <header class="sheet-head">
+            <h2 data-t="settings" tabindex="-1" autofocus>Settings</h2>
+            <button class="icon-btn" value="close" data-t-aria="close"><svg class="icon"><use href="#i-close" /></svg></button>
+          </header>
+
+          <fieldset>
+            <legend data-t="pitch">Reference pitch (A4)</legend>
+            <div class="pitch-row">
+              <input type="number" id="a4" name="a4" min="415" max="466" step="1" inputmode="numeric" />
+              <span>Hz</span>
+              <div class="chips">
+                <button type="button" data-a4="440">440</button>
+                <button type="button" data-a4="442">442</button>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend data-t="tuning">Tuning with levers down</legend>
+            <div class="radios" id="keys"></div>
+          </fieldset>
+
+          <fieldset>
+            <legend data-t="order">Guided order</legend>
+            <div class="radios">
+              <label><input type="radio" name="order" value="bassUp" /><span data-t="bassUp"></span></label>
+              <label><input type="radio" name="order" value="trebleDown" /><span data-t="trebleDown"></span></label>
+            </div>
+            <label class="check"><input type="checkbox" name="autoAdvance" /><span data-t="autoAdvance"></span></label>
+          </fieldset>
+
+          <fieldset>
+            <legend data-t="tolerance">In-tune tolerance</legend>
+            <div class="chips" id="tolerance">
+              <button type="button" data-tol="2">±2 ¢</button>
+              <button type="button" data-tol="3">±3 ¢</button>
+              <button type="button" data-tol="5">±5 ¢</button>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend data-t="finish">Finish</legend>
+            <div class="finishes" id="finishes"></div>
+          </fieldset>
+
+          <fieldset>
+            <legend data-t="stand">Stand</legend>
+            <div class="chips">
+              <button type="button" data-legs="low" data-t="lowFeet"></button>
+              <button type="button" data-legs="high" data-t="highLegs"></button>
+            </div>
+          </fieldset>
+
+          <fieldset class="two">
+            <div>
+              <legend data-t="language">Language</legend>
+              <div class="chips">
+                <button type="button" data-lang="en">English</button>
+                <button type="button" data-lang="fr">Français</button>
+              </div>
+            </div>
+            <div>
+              <legend data-t="noteNames">Note names</legend>
+              <div class="chips">
+                <button type="button" data-names="letters" data-t="letters"></button>
+                <button type="button" data-names="solfege" data-t="solfege"></button>
+              </div>
+            </div>
+          </fieldset>
+
+          <button type="button" class="ghost-btn reset" id="reset">
+            <svg class="icon"><use href="#i-reset" /></svg><span data-t="reset">Start over</span>
+          </button>
+
+          <footer class="about">
+            <p data-t="privacy"></p>
+            <p data-t="install"></p>
+            <p><span data-t="disclaimer"></span> <a href="https://github.com/manekinekko/hermine-tuner" data-t="source">Source on GitHub</a></p>
+          </footer>
+        </form>
+      </dialog>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
